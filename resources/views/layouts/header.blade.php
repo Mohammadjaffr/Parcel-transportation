@@ -45,6 +45,56 @@
                 </span>
             </div>
 
+            <!-- PWA Install & Sync Status Controls -->
+            <div x-data class="flex gap-2 items-center">
+                <!-- 1. Desktop/App Install Button -->
+                <button type="button" x-cloak
+                    x-show="$store.pwa && $store.pwa.canInstall && !$store.pwa.isStandalone"
+                    @click="$store.pwa && $store.pwa.installApp()"
+                    class="inline-flex gap-1.5 items-center px-3 h-9 text-xs font-black text-white rounded-full shadow-sm transition-all bg-primary hover:bg-primary-hover shadow-primary/20 active:scale-95"
+                    title="تثبيت نظام مرسل كتطبيق">
+                    <span class="material-symbols-outlined text-[18px]">install_desktop</span>
+                    <span class="hidden sm:inline">تثبيت التطبيق</span>
+                </button>
+
+                <!-- 2. Connection & Sync Status Pill Button -->
+                <button type="button"
+                    @click="$store.pwa && $store.pwa.openDrawer()"
+                    class="inline-flex relative gap-1.5 items-center px-3 h-9 text-xs font-bold rounded-full border transition-all active:scale-95"
+                    :class="{
+                        'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-400': $store.pwa && !$store.pwa.isOnline,
+                        'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-400': $store.pwa && $store.pwa.isOnline && $store.pwa.isSyncing,
+                        'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300': $store.pwa && $store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) > 0,
+                        'bg-emerald-50/80 border-emerald-200/80 text-emerald-700 hover:bg-emerald-100/70 dark:bg-emerald-500/10 dark:border-emerald-500/25 dark:text-emerald-400': !$store.pwa || ($store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) === 0)
+                    }"
+                    title="مركز العمل بدون إنترنت والمزامنة">
+
+                    <!-- Live Status Dot -->
+                    <span class="w-2 h-2 rounded-full shrink-0"
+                        :class="{
+                            'bg-rose-500 animate-pulse': $store.pwa && !$store.pwa.isOnline,
+                            'bg-blue-500 animate-ping': $store.pwa && $store.pwa.isOnline && $store.pwa.isSyncing,
+                            'bg-amber-500 animate-pulse': $store.pwa && $store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) > 0,
+                            'bg-emerald-500': !$store.pwa || ($store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) === 0)
+                        }"></span>
+
+                    <!-- Status Icon -->
+                    <span class="material-symbols-outlined text-[18px]"
+                        :class="$store.pwa && $store.pwa.isSyncing ? 'animate-spin' : ''"
+                        x-text="($store.pwa && !$store.pwa.isOnline) ? 'cloud_off' : (($store.pwa && $store.pwa.isSyncing) ? 'sync' : (($store.pwa && ($store.pwa.pendingCount || 0) > 0) ? 'schedule_send' : 'cloud_done'))">cloud_done</span>
+
+                    <!-- Label (Desktop) -->
+                    <span class="hidden xl:inline"
+                        x-text="($store.pwa && !$store.pwa.isOnline) ? 'بدون إنترنت' : (($store.pwa && $store.pwa.isSyncing) ? 'جاري المزامنة' : (($store.pwa && ($store.pwa.pendingCount || 0) > 0) ? 'بانتظار المزامنة' : 'متصل'))">متصل</span>
+
+                    <!-- Pending Count Badge -->
+                    <span x-cloak x-show="$store.pwa && ($store.pwa.pendingCount || 0) > 0"
+                        class="px-1.5 py-0.2 min-w-[18px] h-[18px] inline-flex items-center justify-center font-mono text-[10px] font-black text-white rounded-full"
+                        :class="$store.pwa && !$store.pwa.isOnline ? 'bg-rose-600' : 'bg-amber-600'"
+                        x-text="$store.pwa ? $store.pwa.pendingCount : 0"></span>
+                </button>
+            </div>
+
             <div class="hidden w-px h-6 bg-gray-200 md:block dark:bg-gray-700"></div>
             <!-- زر تبديل الوضع الليلي/النهاري -->
             <button @click="darkMode = !darkMode"

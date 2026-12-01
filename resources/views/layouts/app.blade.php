@@ -58,16 +58,16 @@
     <link rel="icon" type="image/png" sizes="192x192"
         href="{{ asset('assets/favicons/web-app-manifest-192x192.png') }}" />
     <link rel="apple-touch-icon" href="{{ asset('assets/favicons/apple-touch-icon.png') }}" />
-    <link rel="manifest" href="{{ asset('assets/favicons/site.webmanifest') }}" />
+    <link rel="manifest" href="{{ asset('manifest.json') }}" />
 
+    <meta name="theme-color" content="{{ $currentApp->color ?? '#f79009' }}" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="{{ $appName ?? 'مرسل' }}" />
     <meta name="msapplication-TileImage" content="{{ asset('assets/favicons/favicon-96x96.png') }}" />
     <meta name="msapplication-TileColor" content="{{ $currentApp->color ?? '#f79009' }}" />
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@100;300;400;500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet" />
+    <link rel="stylesheet" href="{{ asset('assets/css/offline-fonts.css') }}" />
 
     <script defer src="{{ asset('assets/js/cdn.min.js') }}"></script>
     <script src="{{ asset('assets/js/cdn.tailwindcss.js') }}"></script>
@@ -164,6 +164,8 @@
             <main class="container flex flex-col flex-1 p-4 mx-auto md:p-6 2xl:p-10">
                 @include('layouts.Breadcrumb')
 
+                <x-pwa-sync-bar />
+
                 @yield('content')
             </main>
 
@@ -177,6 +179,11 @@
         @include('closings.create-closing-modal')
         @include('transactions.create-transaction-modal')
     </div>
+
+    <script src="{{ asset('assets/js/qrcode.min.js') }}"></script>
+    <script src="{{ asset('assets/js/mursal-offline-db.js') }}"></script>
+    <script src="{{ asset('assets/js/mursal-offline-receipt.js') }}"></script>
+    <script src="{{ asset('assets/js/mursal-sync-engine.js') }}"></script>
 
     @yield('script')
     @livewireScripts

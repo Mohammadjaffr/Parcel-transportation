@@ -434,6 +434,9 @@
                                 <?php foreach ($uniqueBranches as$branch): ?>
                                     <option value="{{ $branch }}">{{ $branch }}</option>
                                 <?php endforeach; ?>
+                                <template x-for="offBranch in offlineUniqueBranches" :key="offBranch">
+                                    <option :value="offBranch" x-text="offBranch"></option>
+                                </template>
                             </select>
                             <span class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none material-symbols-outlined text-slate-400 text-[18px]">expand_more</span>
                         </div>
@@ -442,6 +445,57 @@
 
                 {{-- قائمة بطاقات الطرود --}}
                 <div class="grid grid-cols-1 gap-3">
+                    {{-- بطاقات الطرود المحفوظة محلياً (أوفلاين) --}}
+                    <template x-for="offParcel in parcels.filter(p => String(p.id).startsWith('OFF-'))" :key="offParcel.id">
+                        <label x-show="(searchQuery === '' || (String(offParcel.id) + ' ' + String(offParcel.bond_number || '') + ' ' + String(offParcel.customer_name || '') + ' ' + String(offParcel.sender_name || '')).toLowerCase().includes(searchQuery.toLowerCase())) && (selectedBranch === '' || offParcel.branch_name === selectedBranch)"
+                            x-transition
+                            class="block relative cursor-pointer group">
+
+                            <input type="checkbox" class="hidden peer"
+                                :checked="selectedParcels.some(p => p.id === offParcel.id)"
+                                @change="toggleParcel(offParcel.id, offParcel.weight || 0)">
+
+                            <div class="bg-amber-50/40 p-4 rounded-3xl border border-amber-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] peer-checked:ring-2 peer-checked:ring-primary peer-checked:border-transparent peer-checked:bg-primary/[0.04] transition-all flex items-center gap-4 active:scale-[0.98]">
+
+                                <div class="flex justify-center items-center w-12 h-12 rounded-2xl shadow-sm transition-all bg-amber-100 text-amber-600 peer-checked:bg-primary peer-checked:text-white shrink-0">
+                                    <span class="material-symbols-outlined text-[24px]">offline_bolt</span>
+                                </div>
+
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex justify-between items-center mb-1.5">
+                                        <div class="flex gap-1.5 items-center min-w-0">
+                                            <span class="block font-mono text-sm font-black tracking-tight truncate text-slate-800"
+                                                x-text="'#' + (offParcel.bond_number || offParcel.id)"></span>
+                                            <span class="px-1.5 py-0.5 text-[9px] font-black text-amber-800 bg-amber-200/80 rounded shrink-0">محلي</span>
+                                        </div>
+
+                                        <span class="text-[10px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded-md flex items-center gap-1 shrink-0">
+                                            <span class="material-symbols-outlined text-[12px]">store</span>
+                                            <span x-text="offParcel.branch_name || 'فرع غير محدد'"></span>
+                                        </span>
+                                    </div>
+
+                                    <div class="flex flex-col gap-1">
+                                        <div class="flex gap-1 items-center">
+                                            <span class="material-symbols-outlined text-[12px] text-primary">person</span>
+                                            <span class="text-[10px] font-bold text-slate-700 block truncate"
+                                                x-text="'إلى: ' + (offParcel.customer_name || 'عميل غير محدد')"></span>
+                                        </div>
+                                        <div class="flex gap-1 items-center">
+                                            <span class="material-symbols-outlined text-[12px] text-slate-400">outbox</span>
+                                            <span class="text-[10px] font-medium text-slate-500 block truncate"
+                                                x-text="'من: ' + (offParcel.sender_name || 'غير محدد')"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-center items-center w-6 h-6 rounded-full border-2 transition-all border-slate-200 peer-checked:bg-primary peer-checked:border-primary shrink-0">
+                                    <span class="material-symbols-outlined text-white text-[16px] hidden peer-checked:block">check</span>
+                                </div>
+                            </div>
+                        </label>
+                    </template>
+
                     <?php if (count($pendingParcels) > 0): ?>
                         <?php foreach ($pendingParcels as$parcel): ?>
                             @php
@@ -500,7 +554,8 @@
                             </label>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <div class="bg-white p-10 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col items-center justify-center text-slate-400">
+                        <div x-show="parcels.filter(p => String(p.id).startsWith('OFF-')).length === 0"
+                            class="bg-white p-10 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col items-center justify-center text-slate-400">
                             <div class="flex justify-center items-center mb-3 w-16 h-16 rounded-full bg-slate-50">
                                 <span class="material-symbols-outlined text-[32px] opacity-30">inbox_customize</span>
                             </div>
@@ -513,10 +568,11 @@
 
         {{-- قسم الإرسال في أسفل الصفحة --}}
         <div class="mt-8 mb-4 p-6 bg-white rounded-[2.5rem] border border-slate-50 shadow-[0_15px_50px_-15px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row items-center justify-between gap-6"
-            x-data="{ isSubmitting: false }">
+            x-data="{ isSubmitting: false }"
+            @mursal-local-entity-added.window="isSubmitting = false">
 
             <button type="submit"
-                @click="if(selectedParcels.length > 0 && $el.closest('form').checkValidity()) { setTimeout(() => isSubmitting = true, 50); }"
+                @click="if(selectedParcels.length > 0 && $el.closest('form').checkValidity()) { setTimeout(() => { isSubmitting = true; if(!navigator.onLine) { setTimeout(() => { isSubmitting = false; }, 600); } }, 50); }"
                 :disabled="selectedParcels.length === 0 || isSubmitting"
                 class="w-full sm:w-auto h-14 px-8 bg-slate-900 text-white rounded-2xl font-black text-sm shadow-[0_10px_25px_rgba(15,23,42,0.3)] disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none transition-all active:scale-95 flex items-center justify-center gap-3">
 
@@ -542,7 +598,7 @@
 @endsection
 
 @section('script')
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script src="{{ asset('assets/js/html5-qrcode.min.js') }}" type="text/javascript"></script>
 
 <script>
     document.addEventListener('alpine:init', () => {
@@ -561,7 +617,70 @@
             scanFeedback: { message: '', type: '' },
             feedbackTimeout: null,
             parcels: parcels || [],
+            serverBranches: [...new Set((parcels || []).map(p => p.branch_name).filter(Boolean))],
             currentBranchCode: currentBranchCode || '',
+
+            get offlineUniqueBranches() {
+                return [...new Set(
+                    this.parcels
+                        .filter(p => String(p.id).startsWith('OFF-') && p.branch_name && !this.serverBranches.includes(p.branch_name))
+                        .map(p => p.branch_name)
+                )];
+            },
+
+            init() {
+                this.loadOfflineParcels();
+                window.addEventListener('mursal-local-entity-added', (e) => {
+                    const detail = e?.detail || {};
+                    if (detail.entity && String(detail.entity.id || detail.entity.client_temp_id || '').startsWith('OFF-')) {
+                        this.mergeOfflineParcels([detail.entity]);
+                    }
+                    this.loadOfflineParcels();
+                });
+            },
+
+            mergeOfflineParcels(items) {
+                if (!Array.isArray(items) || items.length === 0) return;
+                const existingIds = new Set(this.parcels.map(p => String(p.id)));
+
+                items.forEach(raw => {
+                    if (!raw) return;
+                    const id = String(raw.id || raw.client_temp_id || '');
+                    if (!id.startsWith('OFF-') || existingIds.has(id)) return;
+
+                    const pkgRaw = raw.package_type || raw.payload?.package_type || 'طرد';
+                    const pkgType = pkgRaw === 'carton' ? 'كرتون' : (pkgRaw === 'bag' ? 'كيس' : (pkgRaw === 'envelope' ? 'مغلف' : pkgRaw));
+
+                    this.parcels.unshift({
+                        id: id,
+                        uuid: raw.uuid || raw.operation_uuid || id,
+                        bond_number: raw.bond_number || raw.temp_bond_number || id,
+                        code: raw.code || raw.temp_bond_number || id,
+                        weight: parseFloat(raw.weight ?? raw.payload?.weight ?? 0) || 0,
+                        package_type: pkgType,
+                        sender_name: raw.sender_name || raw.payload?.sender_name || 'عميل غير محدد',
+                        customer_name: raw.customer_name || raw.receiver_name || raw.payload?.receiver_name || 'عميل غير محدد',
+                        branch_name: raw.branch_name || raw.destination_name || raw.receiver_branch_name || raw.payload?.destination_name || raw.payload?.branch_name || 'فرع غير محدد',
+                        is_offline: true,
+                    });
+                    existingIds.add(id);
+                });
+            },
+
+            async loadOfflineParcels() {
+                try {
+                    if (window.MursalOfflineDB && typeof window.MursalOfflineDB.getAll === 'function') {
+                        const localParcels = await Promise.resolve(window.MursalOfflineDB.getAll('pending_parcels'));
+                        if (Array.isArray(localParcels)) {
+                            this.mergeOfflineParcels(
+                                localParcels.filter(p => p && String(p.id || p.client_temp_id || '').startsWith('OFF-'))
+                            );
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Failed to merge offline pending_parcels:', err);
+                }
+            },
 
             playBeep(isSuccess = true) {
                 try {
@@ -792,11 +911,49 @@
                         this.localPhoneNumber = phone;
                     }
 
-                    this.selectedDriverId = initialData.id ? Number(initialData.id) : null;
+                    this.selectedDriverId = initialData.id
+                        ? (isNaN(Number(initialData.id)) ? initialData.id : Number(initialData.id))
+                        : null;
                     this.nameInput = initialData.name || '';
                     this.vehicleTypeInput = initialData.vehicle_type || '';
                 } else {
                     this.selectedCountry = this.countries.find(c => c.code === 'YE') || this.countries[0];
+                }
+
+                this.loadOfflineDrivers();
+                window.addEventListener('mursal-local-entity-added', () => {
+                    this.loadOfflineDrivers();
+                });
+            },
+
+            async loadOfflineDrivers() {
+                try {
+                    if (window.MursalOfflineDB && typeof window.MursalOfflineDB.getAll === 'function') {
+                        const localDrivers = await Promise.resolve(window.MursalOfflineDB.getAll('drivers'));
+                        if (!Array.isArray(localDrivers) || localDrivers.length === 0) return;
+                        const cleanPhone = (p) => String(p || '').replace(/^\+/, '').trim();
+                        const seenIds = new Set(this.drivers.map(d => d && d.id != null ? String(d.id) : '').filter(Boolean));
+                        const seenPhones = new Set(this.drivers.map(d => cleanPhone(d?.phone)).filter(Boolean));
+
+                        localDrivers.forEach(item => {
+                            if (!item || (!item.name && !item.phone)) return;
+                            const itemId = item.id != null ? String(item.id) : (item.client_temp_id ? String(item.client_temp_id) : '');
+                            const itemPhone = cleanPhone(item.phone);
+                            if ((itemId && seenIds.has(itemId)) || (itemPhone && seenPhones.has(itemPhone))) return;
+                            const d = {
+                                ...item,
+                                id: item.id ?? item.client_temp_id ?? ('OFF-DRV-' + Date.now()),
+                                name: item.name || '',
+                                phone: item.phone || '',
+                                vehicle_type: item.vehicle_type || '',
+                            };
+                            this.drivers.unshift(d);
+                            seenIds.add(String(d.id));
+                            if (itemPhone) seenPhones.add(itemPhone);
+                        });
+                    }
+                } catch (err) {
+                    console.warn('Failed to merge offline drivers:', err);
                 }
             },
 

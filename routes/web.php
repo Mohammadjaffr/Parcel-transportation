@@ -18,6 +18,7 @@ use App\Http\Controllers\FinanceSettlementController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\OfficeController;
+use App\Http\Controllers\OfflineSyncController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PassengersController;
 use App\Http\Controllers\PassengerTripController;
@@ -47,6 +48,8 @@ Route::get('/receipt/{type}/{id}', [ReceiptController::class, 'generate'])->name
 Route::get('/receipt/{type}/{id}/pdf', [ReceiptController::class, 'downloadPdf'])->name('receipt.pdf');
 Route::get('/receipt/cash-ledger/{id}', [CashTransactionController::class, 'printReceiptPublic'])->name('receipt.cash.public');
 Route::get('/pricing', [PackageController::class, 'index'])->name('pricing.page');
+// PWA: CSRF token + session probe (used by the offline sync engine)
+Route::get('/offline-sync/csrf', [OfflineSyncController::class, 'csrf'])->name('offline.csrf');
 Route::middleware('guest')->group(function () {
 
     // صفحة عرض إدخال الكود
@@ -82,6 +85,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+
+        // PWA Offline-First: reference data download + queued operations sync
+        Route::get('/offline-sync/bootstrap', [OfflineSyncController::class, 'bootstrap'])->name('offline.bootstrap');
+        Route::post('/offline-sync/batch', [OfflineSyncController::class, 'syncBatch'])->name('offline.sync.batch');
 
         // 1. إدارة المستخدمين محمية بـ Users
         Route::resource('users', UserController::class)->middleware(['check.service:Users']);

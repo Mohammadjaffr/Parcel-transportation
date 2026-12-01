@@ -7,7 +7,7 @@
     <title>@yield('title', 'سند مرسال')</title>
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{{ asset('assets/js/cdn.tailwindcss.js') }}"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -30,14 +30,12 @@
     </script>
 
     <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('assets/js/cdn.min.js') }}"></script>
 
 
 
     <!-- Google Fonts: Tajawal -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/offline-fonts.css') }}" />
 
     <style>
         body {

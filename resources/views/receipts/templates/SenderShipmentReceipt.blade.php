@@ -7,9 +7,7 @@
     <title>سند إرسال طرد - {{ $bond_number ?? '' }}</title>
 
     <!-- Google Fonts: Tajawal -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/offline-fonts.css') }}" />
 
     @php
         // 1. تحديد السمة اللونية لهوية الشركة ديناميكياً

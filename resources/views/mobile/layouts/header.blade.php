@@ -104,9 +104,49 @@
         </div>
     </div>
 
-    {{-- ================= الجزء الثاني: قائمة الإشعارات ================= --}}
-    @hasservice('Notifications')
-    <div class="flex gap-1 items-center sm:gap-2">
+    {{-- ================= الجزء الثاني: أدوات التثبيت والمزامنة والإشعارات ================= --}}
+    <div x-data class="flex gap-1.5 items-center sm:gap-2">
+
+        {{-- 1. زر تثبيت التطبيق --}}
+        <button type="button" x-cloak
+            x-show="$store.pwa && $store.pwa.canInstall && !$store.pwa.isStandalone"
+            @click="$store.pwa && $store.pwa.installApp()"
+            class="inline-flex gap-1 items-center px-2.5 h-9 text-[11px] font-black text-white rounded-full shadow-sm transition-all bg-primary hover:bg-primary-hover shadow-primary/20 active:scale-95"
+            title="تثبيت التطبيق">
+            <span class="material-symbols-outlined text-[16px]">install_desktop</span>
+            <span>تثبيت التطبيق</span>
+        </button>
+
+        {{-- 2. زر حالة الاتصال والمزامنة --}}
+        <button type="button"
+            @click="$store.pwa && $store.pwa.openDrawer()"
+            class="inline-flex relative gap-1 items-center px-2.5 h-9 text-[11px] font-bold rounded-full border transition-all active:scale-95"
+            :class="{
+                'bg-rose-50 border-rose-200 text-rose-600': $store.pwa && !$store.pwa.isOnline,
+                'bg-blue-50 border-blue-200 text-blue-600': $store.pwa && $store.pwa.isOnline && $store.pwa.isSyncing,
+                'bg-amber-50 border-amber-300 text-amber-700': $store.pwa && $store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) > 0,
+                'bg-emerald-50/80 border-emerald-200/80 text-emerald-600': !$store.pwa || ($store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) === 0)
+            }"
+            title="مركز العمل بدون إنترنت والمزامنة">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0"
+                :class="{
+                    'bg-rose-500 animate-pulse': $store.pwa && !$store.pwa.isOnline,
+                    'bg-blue-500 animate-ping': $store.pwa && $store.pwa.isOnline && $store.pwa.isSyncing,
+                    'bg-amber-500 animate-pulse': $store.pwa && $store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) > 0,
+                    'bg-emerald-500': !$store.pwa || ($store.pwa.isOnline && !$store.pwa.isSyncing && ($store.pwa.pendingCount || 0) === 0)
+                }"></span>
+
+            <span class="material-symbols-outlined text-[18px]"
+                :class="$store.pwa && $store.pwa.isSyncing ? 'animate-spin' : ''"
+                x-text="($store.pwa && !$store.pwa.isOnline) ? 'cloud_off' : (($store.pwa && $store.pwa.isSyncing) ? 'sync' : (($store.pwa && ($store.pwa.pendingCount || 0) > 0) ? 'schedule_send' : 'cloud_done'))">cloud_done</span>
+
+            <span x-cloak x-show="$store.pwa && ($store.pwa.pendingCount || 0) > 0"
+                class="px-1 min-w-[16px] h-[16px] inline-flex items-center justify-center font-mono text-[10px] font-black text-white rounded-full"
+                :class="$store.pwa && !$store.pwa.isOnline ? 'bg-rose-600' : 'bg-amber-600'"
+                x-text="$store.pwa ? $store.pwa.pendingCount : 0"></span>
+        </button>
+
+        @hasservice('Notifications')
         <div class="relative">
             <button @click="notifOpen = !notifOpen; profileOpen = false"
                 class="flex relative z-10 justify-center items-center w-10 h-10 bg-transparent rounded-full transition-colors duration-200 hover:bg-slate-50 active:scale-90 text-slate-500 hover:text-primary">
@@ -297,6 +337,6 @@
                 </div>
             </div>
         </div>
+        @endhasservice
     </div>
-    @endhasservice
 </header>

@@ -6,9 +6,7 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>تسجيل الدخول - مرسل</title>
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Manrope:wght@200;400;600;800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet" />
+    <link rel="stylesheet" href="{{ asset('assets/css/offline-fonts.css') }}" />
 
     <script src="{{ asset('assets/js/cdn.min.js') }}"></script>
     <script src="{{ asset('assets/js/cdn.tailwindcss.js') }}"></script>

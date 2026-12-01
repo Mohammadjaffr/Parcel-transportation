@@ -4,20 +4,24 @@
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    @php
+        $appName = $currentApp->name ?? 'مرسل';
+    @endphp
 
     <title>@yield('title', 'لوحة التحكم')</title>
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@100;300;400;500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet" />
+    <link rel="stylesheet" href="{{ asset('assets/css/offline-fonts.css') }}" />
 
     <script defer src="{{ asset('assets/js/cdn.min.js') }}"></script>
     <script src="{{ asset('assets/js/cdn.tailwindcss.js') }}"></script>
 
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#ffffff">
+    <link rel="manifest" href="{{ asset('manifest.json') }}" />
+    <meta name="theme-color" content="{{ $currentApp->color ?? '#f79009' }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="{{ $appName ?? 'مرسل' }}">
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -85,6 +89,8 @@
     @include('mobile.layouts.header')
 
     <main class="px-6 pt-24 pb-32">
+        <x-pwa-sync-bar />
+
         @yield('content')
     </main>
     <x-modals.warning-modal />
@@ -124,15 +130,13 @@
         });
     </script>
 
+    <script src="{{ asset('assets/js/qrcode.min.js') }}"></script>
+    <script src="{{ asset('assets/js/mursal-offline-db.js') }}"></script>
+    <script src="{{ asset('assets/js/mursal-offline-receipt.js') }}"></script>
+    <script src="{{ asset('assets/js/mursal-sync-engine.js') }}"></script>
+
     @yield('script')
     @livewireScripts
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js');
-            });
-        }
-    </script>
 </body>
 
 </html>

@@ -823,7 +823,7 @@
 
 @section('script')
     {{-- مكتبة html5-qrcode لمسح الباركود و QR عبر الكاميرا --}}
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="{{ asset('assets/js/html5-qrcode.min.js') }}" type="text/javascript"></script>
 
     <script>
         function registerOutgoingPackageShow() {

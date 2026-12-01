@@ -11,6 +11,7 @@ class PassengerTrip extends Model
     use HasFactory, HasUuids;
 
     protected $fillable = [
+        'uuid',
         'app_id',
         'branch_id',
         'created_by',

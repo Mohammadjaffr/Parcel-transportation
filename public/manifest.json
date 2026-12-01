@@ -1,24 +1,78 @@
 {
   "id": "/?source=pwa",
-  "name": "مرسل",
+  "name": "نظام مرسل لإدارة ونقل الطرود",
   "short_name": "مرسل",
-  "start_url": "/dashboard", 
+  "description": "نظام متكامل لإدارة ونقل الطرود وتتبع الشحنات والرحلات والصندوق المالي - يعمل بدون إنترنت",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/dashboard?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "categories": ["business", "logistics", "productivity"],
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#f79009",
+  "categories": ["business", "logistics", "productivity", "finance"],
   "icons": [
+    {
+      "src": "/assets/favicons/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/assets/image/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicons/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/assets/image/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicons/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "إضافة طرد جديد",
+      "short_name": "طرد جديد",
+      "description": "إنشاء سند إرسال طرد جديد",
+      "url": "/shipment/outgoing/create",
+      "icons": [{ "src": "/assets/image/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "تجهيز إرسالية جديدة",
+      "short_name": "إرسالية جديدة",
+      "description": "تجهيز شحنة وإرسالية للسائق",
+      "url": "/shipmentpackage/outgoing/create",
+      "icons": [{ "src": "/assets/image/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "الطرود المرسلة",
+      "short_name": "الطرود",
+      "description": "سجل الطرود المرسلة",
+      "url": "/shipment/outgoing",
+      "icons": [{ "src": "/assets/image/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "دفتر الحسابات",
+      "short_name": "الصندوق",
+      "description": "الصندوق المالي ودفتر الحسابات",
+      "url": "/finance/cash-ledger",
+      "icons": [{ "src": "/assets/image/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

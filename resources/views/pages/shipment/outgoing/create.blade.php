@@ -44,7 +44,8 @@
         <div class="p-4 mx-auto mt-4 max-w-7xl md:p-6">
 
             <form id="shipmentForm" action="{{ route('shipment.outgoing.store') }}" method="POST"
-                @submit="if(!isSubmitting) { isSubmitting = true; return true; } else { $event.preventDefault(); return false; }"
+                @mursal-local-entity-added.window="isSubmitting = false"
+                @submit="if(!isSubmitting) { isSubmitting = true; if(!navigator.onLine) { setTimeout(() => { isSubmitting = false; }, 600); } return true; } else { $event.preventDefault(); return false; }"
                 class="grid grid-cols-1 gap-6 items-start lg:grid-cols-12">
                 @csrf
 
@@ -834,6 +835,20 @@
                         }
                     }
 
+                    if (window.MursalOfflineDB && typeof window.MursalOfflineDB.getAll === 'function') {
+                        Promise.resolve(window.MursalOfflineDB.getAll('destinations')).then(localDests => {
+                            if (Array.isArray(localDests) && localDests.length > 0) {
+                                const seenKeys = new Set(this.destinations.map(d => d.key));
+                                localDests.forEach(d => {
+                                    if (d && d.key && !seenKeys.has(d.key)) {
+                                        this.destinations.push(d);
+                                        seenKeys.add(d.key);
+                                    }
+                                });
+                            }
+                        }).catch(() => {});
+                    }
+
                     this.updateValidity();
                 },
 
@@ -984,11 +999,60 @@
                             this.localPhoneNumber = phone;
                         }
 
-                        this.selectedCustomerId = initialData.id ? Number(initialData.id) : null;
+                        this.selectedCustomerId = initialData.id
+                            ? (isNaN(Number(initialData.id)) ? initialData.id : Number(initialData.id))
+                            : null;
                         this.nameInput = initialData.name || '';
                     } else {
                         this.selectedCountry = this.countries.find(c => c.code === 'YE') || this
                             .countries[0];
+                    }
+
+                    this.loadOfflineCustomers();
+                    window.addEventListener('mursal-local-entity-added', (e) => {
+                        const detail = e?.detail || {};
+                        if (detail.entity && (detail.store === 'customers' || detail.type === 'customer')) {
+                            this.mergeCustomers([detail.entity]);
+                        }
+                        if (Array.isArray(detail.customers)) {
+                            this.mergeCustomers(detail.customers);
+                        }
+                        this.loadOfflineCustomers();
+                    });
+                },
+                mergeCustomers(extraList) {
+                    if (!Array.isArray(extraList) || extraList.length === 0) return;
+                    const cleanPhone = (p) => String(p || '').replace(/^\+/, '').trim();
+                    const seenIds = new Set(this.customers.map(c => c && c.id != null ? String(c.id) : '').filter(Boolean));
+                    const seenPhones = new Set(this.customers.map(c => cleanPhone(c?.phone)).filter(Boolean));
+
+                    extraList.forEach(item => {
+                        if (!item || (!item.name && !item.phone)) return;
+                        const itemId = item.id != null ? String(item.id) : (item.client_temp_id ? String(item.client_temp_id) : '');
+                        const itemPhone = cleanPhone(item.phone);
+
+                        if (itemId && seenIds.has(itemId)) return;
+                        if (itemPhone && seenPhones.has(itemPhone)) return;
+
+                        const normalizedCustomer = {
+                            ...item,
+                            id: item.id ?? item.client_temp_id ?? ('OFF-CUST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                            name: item.name || '',
+                            phone: item.phone || '',
+                        };
+                        this.customers.unshift(normalizedCustomer);
+                        seenIds.add(String(normalizedCustomer.id));
+                        if (itemPhone) seenPhones.add(itemPhone);
+                    });
+                },
+                async loadOfflineCustomers() {
+                    try {
+                        if (window.MursalOfflineDB && typeof window.MursalOfflineDB.getAll === 'function') {
+                            const localCustomers = await Promise.resolve(window.MursalOfflineDB.getAll('customers'));
+                            this.mergeCustomers(localCustomers);
+                        }
+                    } catch (err) {
+                        console.warn('Failed to merge offline customers:', err);
                     }
                 },
                 get filteredCountries() {

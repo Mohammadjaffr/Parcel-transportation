@@ -24,7 +24,8 @@
 
     <form action="{{ route('shipment.outgoing.store') }}" method="POST" class="space-y-6"
         x-data="{ isSubmitting: false }"
-        @submit="if(!isSubmitting) { isSubmitting = true; $el.submit(); } else { $event.preventDefault(); }">
+        @mursal-local-entity-added.window="isSubmitting = false"
+        @submit="if(!isSubmitting) { isSubmitting = true; if(!navigator.onLine) { setTimeout(() => { isSubmitting = false; }, 600); } return true; } else { $event.preventDefault(); return false; }">
         @csrf
         {{-- بيانات الفروع --}}
         <div x-data='destinationLogic(@json($destinations), "{{ old('receiver_branch_id') }}", "{{ old('office_id') }}")'
@@ -781,6 +782,20 @@
                         }
                     }
 
+                    if (window.MursalOfflineDB && typeof window.MursalOfflineDB.getAll === 'function') {
+                        Promise.resolve(window.MursalOfflineDB.getAll('destinations')).then(localDests => {
+                            if (Array.isArray(localDests) && localDests.length > 0) {
+                                const seenKeys = new Set(this.destinations.map(d => d.key));
+                                localDests.forEach(d => {
+                                    if (d && d.key && !seenKeys.has(d.key)) {
+                                        this.destinations.push(d);
+                                        seenKeys.add(d.key);
+                                    }
+                                });
+                            }
+                        }).catch(() => {});
+                    }
+
                     this.updateValidity();
                 },
 
@@ -921,6 +936,17 @@
                 searchCountryQuery: '',
                 showCustomerDropdown: false,
 
+                normalize(text) {
+                    if (!text) return '';
+                    return String(text)
+                        .replace(/[\u064B-\u065F]/g, '')
+                        .replace(/[أإآ]/g, 'ا')
+                        .replace(/ة/g, 'ه')
+                        .replace(/ى/g, 'ي')
+                        .toLowerCase()
+                        .trim();
+                },
+
                 init() {
                     if (initialData && (initialData.phone || initialData.name || initialData.id)) {
                         let phone = initialData.phone || '';
@@ -936,10 +962,61 @@
                             this.localPhoneNumber = phone;
                         }
 
-                        this.selectedCustomerId = initialData.id ? Number(initialData.id) : null;
+                        this.selectedCustomerId = initialData.id
+                            ? (isNaN(Number(initialData.id)) ? initialData.id : Number(initialData.id))
+                            : null;
                         this.nameInput = initialData.name || '';
                     } else {
                         this.selectedCountry = this.countries.find(c => c.code === 'YE') || this.countries[0];
+                    }
+
+                    this.loadOfflineCustomers();
+                    window.addEventListener('mursal-local-entity-added', (e) => {
+                        const detail = e?.detail || {};
+                        if (detail.entity && (detail.store === 'customers' || detail.type === 'customer')) {
+                            this.mergeCustomers([detail.entity]);
+                        }
+                        if (Array.isArray(detail.customers)) {
+                            this.mergeCustomers(detail.customers);
+                        }
+                        this.loadOfflineCustomers();
+                    });
+                },
+
+                mergeCustomers(extraList) {
+                    if (!Array.isArray(extraList) || extraList.length === 0) return;
+                    const cleanPhone = (p) => String(p || '').replace(/^\+/, '').trim();
+                    const seenIds = new Set(this.customers.map(c => c && c.id != null ? String(c.id) : '').filter(Boolean));
+                    const seenPhones = new Set(this.customers.map(c => cleanPhone(c?.phone)).filter(Boolean));
+
+                    extraList.forEach(item => {
+                        if (!item || (!item.name && !item.phone)) return;
+                        const itemId = item.id != null ? String(item.id) : (item.client_temp_id ? String(item.client_temp_id) : '');
+                        const itemPhone = cleanPhone(item.phone);
+
+                        if (itemId && seenIds.has(itemId)) return;
+                        if (itemPhone && seenPhones.has(itemPhone)) return;
+
+                        const normalizedCustomer = {
+                            ...item,
+                            id: item.id ?? item.client_temp_id ?? ('OFF-CUST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                            name: item.name || '',
+                            phone: item.phone || '',
+                        };
+                        this.customers.unshift(normalizedCustomer);
+                        seenIds.add(String(normalizedCustomer.id));
+                        if (itemPhone) seenPhones.add(itemPhone);
+                    });
+                },
+
+                async loadOfflineCustomers() {
+                    try {
+                        if (window.MursalOfflineDB && typeof window.MursalOfflineDB.getAll === 'function') {
+                            const localCustomers = await Promise.resolve(window.MursalOfflineDB.getAll('customers'));
+                            this.mergeCustomers(localCustomers);
+                        }
+                    } catch (err) {
+                        console.warn('Failed to merge offline customers:', err);
                     }
                 },
 
@@ -968,32 +1045,44 @@
 
                 /* --- دوال العمليات (Actions) --- */
 
-                // البحث عن العميل أثناء الكتابة
-               searchCustomer() {
+                // البحث عن العميل أثناء الكتابة (بالرقم أو الاسم)
+                searchCustomer() {
                     this.selectedCustomerId = null;
-                    let rawQuery = (this.nameInput || '').trim();
+                    let rawPhone = (this.localPhoneNumber || '').trim();
+                    let rawName = (this.nameInput || '').trim();
+                    let rawQuery = rawPhone || rawName;
                     if (rawQuery === '') {
                         this.filteredCustomers = [];
                         this.showCustomerDropdown = false;
                         return;
                     }
 
-                    // تنظيف نص البحث وتقسيمه إلى مصفوفة من الكلمات
+                    let cleanLocal = rawPhone.replace(/^0+/, '');
+                    let dialCode = this.selectedCountry ? this.selectedCountry.dial_code.replace('+', '') : '';
+                    let fullTarget = dialCode + cleanLocal;
+
                     let normQuery = this.normalize(rawQuery);
-                    let searchWords = normQuery.split(/\s+/); // يفصل الكلمات بناءً على المسافات
+                    let searchWords = normQuery.split(/\s+/);
 
                     this.filteredCustomers = this.customers.filter(c => {
                         if (!c) return false;
-                        
+
                         let nameMatch = false;
-                        if (c.name) {
+                        if (c.name && rawName !== '') {
                             let normalizedName = this.normalize(c.name);
-                            // نتحقق مما إذا كانت *كل* كلمة كتبها المستخدم موجودة داخل اسم العميل
+                            nameMatch = searchWords.every(word => normalizedName.includes(word));
+                        } else if (c.name && !/^\d+$/.test(rawQuery)) {
+                            let normalizedName = this.normalize(c.name);
                             nameMatch = searchWords.every(word => normalizedName.includes(word));
                         }
 
-                        let phoneMatch = c.phone && String(c.phone).includes(rawQuery);
-                        
+                        let phoneMatch = false;
+                        if (c.phone) {
+                            let cPhone = String(c.phone).replace(/^\+/, '');
+                            phoneMatch = (cleanLocal !== '' && (cPhone.includes(cleanLocal) || cPhone.includes(fullTarget))) ||
+                                cPhone.includes(rawQuery);
+                        }
+
                         return nameMatch || phoneMatch;
                     });
                     this.showCustomerDropdown = true;
